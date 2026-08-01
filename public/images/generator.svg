@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260" width="400" height="260" role="img" aria-label="Diesel generator">
+  <rect width="400" height="260" fill="#f1f5f9"/>
+  <g stroke="#1e293b" stroke-width="4" stroke-linejoin="round" fill="#0ea5e9">
+    <rect x="60" y="90" width="280" height="120" rx="14"/>
+    <rect x="90" y="120" width="90" height="60" rx="6" fill="#bae6fd"/>
+    <rect x="200" y="120" width="110" height="60" rx="6" fill="#7dd3fc"/>
+    <rect x="120" y="60" width="24" height="32" rx="4" fill="#475569"/>
+    <rect x="60" y="210" width="280" height="16" rx="6" fill="#334155"/>
+  </g>
+  <rect x="0" y="228" width="400" height="32" fill="#1e293b" opacity="0.08"/>
+</svg>

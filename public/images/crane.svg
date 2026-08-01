@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260" width="400" height="260" role="img" aria-label="Mobile crane">
+  <rect width="400" height="260" fill="#fef3c7"/>
+  <g stroke="#1e293b" stroke-width="4" stroke-linejoin="round" fill="#ef4444">
+    <rect x="60" y="180" width="180" height="35" rx="8"/>
+    <rect x="120" y="140" width="70" height="42" rx="6"/>
+    <path d="M170 150 L330 60" stroke-width="10" fill="none"/>
+    <path d="M330 60 L330 120" stroke-width="6" fill="none"/>
+    <rect x="312" y="120" width="36" height="26" rx="4" fill="#f87171"/>
+    <circle cx="100" cy="218" r="16" fill="#334155"/>
+    <circle cx="200" cy="218" r="16" fill="#334155"/>
+  </g>
+  <rect x="0" y="228" width="400" height="32" fill="#1e293b" opacity="0.08"/>
+</svg>
