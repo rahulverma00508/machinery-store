@@ -1,101 +1,112 @@
-import Image from "next/image";
+import Link from "next/link";
+import ProductCard from "@/components/ProductCard";
+import { categories, products } from "@/lib/products";
 
-export default function Home() {
+const highlights = [
+  {
+    title: "Inspected before listing",
+    body: "Every machine gets a 120-point mechanical and hydraulic inspection with a written report.",
+  },
+  {
+    title: "Transparent hour meters",
+    body: "Service history and verified hours are published on each listing — no surprises on delivery.",
+  },
+  {
+    title: "Nationwide logistics",
+    body: "Low-loader and flat-rack transport arranged from any of our twelve regional yards.",
+  },
+];
+
+export default function HomePage() {
+  const featured = products.filter((product) => product.condition === "New").slice(0, 3);
+
   return (
-    <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20 font-[family-name:var(--font-geist-sans)]">
-      <main className="flex flex-col gap-8 row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="https://nextjs.org/icons/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="list-inside list-decimal text-sm text-center sm:text-left font-[family-name:var(--font-geist-mono)]">
-          <li className="mb-2">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] px-1 py-0.5 rounded font-semibold">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li>Save and see your changes instantly.</li>
-        </ol>
-
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="https://nextjs.org/icons/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:min-w-44"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+    <div>
+      <section className="border-b border-slate-200 bg-slate-900 text-white">
+        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-20 md:grid-cols-[3fr_2fr] md:items-center">
+          <div>
+            <p className="text-sm font-semibold uppercase tracking-[0.2em] text-amber-400">
+              Heavy equipment marketplace
+            </p>
+            <h1 className="mt-4 text-4xl font-black leading-tight sm:text-5xl">
+              Buy jobsite-ready machinery without the guesswork.
+            </h1>
+            <p className="mt-4 max-w-xl text-slate-300">
+              Excavators, loaders, cranes, CNC machines, generators and
+              forklifts — inspected, documented and priced up front.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link
+                href="/catalog"
+                className="rounded-md bg-amber-500 px-5 py-3 font-semibold text-slate-900 hover:bg-amber-400"
+              >
+                Browse the catalog
+              </Link>
+              <Link
+                href="/contact"
+                className="rounded-md border border-slate-600 px-5 py-3 font-semibold hover:border-white"
+              >
+                Talk to a specialist
+              </Link>
+            </div>
+          </div>
+          <dl className="grid grid-cols-2 gap-4 text-center">
+            {[
+              ["1,200+", "machines sold"],
+              ["12", "regional yards"],
+              ["120-pt", "inspection"],
+              ["48h", "average dispatch"],
+            ].map(([value, label]) => (
+              <div key={label} className="rounded-xl bg-slate-800 p-5">
+                <dt className="text-2xl font-black text-amber-400">{value}</dt>
+                <dd className="mt-1 text-xs uppercase tracking-wide text-slate-400">
+                  {label}
+                </dd>
+              </div>
+            ))}
+          </dl>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-6 flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-4 py-14">
+        <h2 className="text-2xl font-bold">Shop by category</h2>
+        <div className="mt-6 grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          {categories.map((category) => (
+            <Link
+              key={category}
+              href={`/catalog?category=${encodeURIComponent(category)}`}
+              className="rounded-lg border border-slate-200 bg-white px-4 py-5 text-center text-sm font-semibold hover:border-slate-900"
+            >
+              {category}
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-6xl px-4 pb-14">
+        <div className="flex items-end justify-between">
+          <h2 className="text-2xl font-bold">Featured new machines</h2>
+          <Link href="/catalog" className="text-sm font-semibold underline">
+            View all
+          </Link>
+        </div>
+        <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+          {featured.map((product) => (
+            <ProductCard key={product.slug} product={product} />
+          ))}
+        </div>
+      </section>
+
+      <section className="border-t border-slate-200 bg-white">
+        <div className="mx-auto grid max-w-6xl gap-6 px-4 py-14 sm:grid-cols-3">
+          {highlights.map((item) => (
+            <div key={item.title}>
+              <h3 className="font-semibold">{item.title}</h3>
+              <p className="mt-2 text-sm text-slate-600">{item.body}</p>
+            </div>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

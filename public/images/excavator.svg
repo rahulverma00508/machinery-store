@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260" width="400" height="260" role="img" aria-label="Excavator">
+  <rect width="400" height="260" fill="#e0f2fe"/>
+  <g stroke="#1e293b" stroke-width="4" stroke-linejoin="round" fill="#f59e0b">
+    <rect x="40" y="150" width="150" height="60" rx="10"/>
+    <rect x="70" y="110" width="90" height="45" rx="8"/>
+    <path d="M160 130 L260 80 L300 120 L250 150 Z" fill="#fbbf24"/>
+    <path d="M300 120 L340 170 L290 190 L270 150 Z" fill="#f97316"/>
+    <circle cx="80" cy="212" r="18" fill="#334155"/>
+    <circle cx="150" cy="212" r="18" fill="#334155"/>
+  </g>
+  <rect x="0" y="228" width="400" height="32" fill="#1e293b" opacity="0.08"/>
+</svg>

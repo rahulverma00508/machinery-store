@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260" width="400" height="260" role="img" aria-label="CNC machine">
+  <rect width="400" height="260" fill="#ecfdf5"/>
+  <g stroke="#1e293b" stroke-width="4" stroke-linejoin="round" fill="#64748b">
+    <rect x="60" y="60" width="280" height="160" rx="14"/>
+    <rect x="90" y="90" width="150" height="100" rx="8" fill="#cbd5e1"/>
+    <rect x="260" y="90" width="55" height="60" rx="6" fill="#94a3b8"/>
+    <rect x="150" y="60" width="30" height="60" rx="4" fill="#475569"/>
+    <circle cx="288" cy="175" r="12" fill="#22c55e"/>
+  </g>
+  <rect x="0" y="228" width="400" height="32" fill="#1e293b" opacity="0.08"/>
+</svg>
