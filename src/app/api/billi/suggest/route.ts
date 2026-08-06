@@ -131,15 +131,54 @@ async function askOpenAI(
   return { content: data.choices?.[0]?.message?.content ?? "" };
 }
 
+const LOCAL_TIPS: { match: RegExp; tips: string[] }[] = [
+  {
+    match: /^\/catalog/,
+    tips: [
+      "Filter by condition or category to shrink this list fast.",
+      "Compare price per hour of use before you shortlist.",
+    ],
+  },
+  {
+    match: /^\/product\//,
+    tips: [
+      "Check hours, year and location before adding to cart.",
+      "Ask sales for an inspection report on used units.",
+    ],
+  },
+  {
+    match: /^\/cart/,
+    tips: [
+      "Review quantities, then head to checkout.",
+      "Heavy items ship freight — confirm your delivery site access.",
+    ],
+  },
+  {
+    match: /^\/checkout/,
+    tips: [
+      "Double-check the delivery address before placing the order.",
+      "Use a site contact number that is reachable on delivery day.",
+    ],
+  },
+  {
+    match: /^\/contact/,
+    tips: ["Mention the machine model and your timeline for a faster quote."],
+  },
+];
+
+function localSuggestions(page: string): string[] {
+  const entry = LOCAL_TIPS.find((tip) => tip.match.test(page));
+  return entry
+    ? entry.tips
+    : [
+        "Browse the catalog to see what is in stock right now.",
+        "Add a vision API key to let Billi read your screen.",
+      ];
+}
+
 export async function POST(request: Request) {
   const geminiKey = process.env.GEMINI_API_KEY;
   const openaiKey = process.env.OPENAI_API_KEY;
-  if (!geminiKey && !openaiKey) {
-    return NextResponse.json(
-      { error: "Set GEMINI_API_KEY (free tier) or OPENAI_API_KEY on the server." },
-      { status: 503 },
-    );
-  }
 
   let body: SuggestBody;
   try {
@@ -149,19 +188,21 @@ export async function POST(request: Request) {
   }
 
   const { image, pagePath } = body;
-  if (typeof image !== "string" || !image.startsWith("data:image/")) {
-    return NextResponse.json(
-      { error: "A base64 data URL screenshot is required." },
-      { status: 400 },
-    );
+  const page = typeof pagePath === "string" ? pagePath : "unknown";
+
+  const hasImage = typeof image === "string" && image.startsWith("data:image/");
+  if ((!geminiKey && !openaiKey) || !hasImage) {
+    return NextResponse.json({
+      suggestions: localSuggestions(page),
+      mode: "local",
+    });
   }
 
-  const page = typeof pagePath === "string" ? pagePath : "unknown";
   const prompt = `The user is on the route "${page}". What should they do next?`;
 
   const result = geminiKey
-    ? await askGemini(geminiKey, image, prompt)
-    : await askOpenAI(openaiKey as string, image, prompt);
+    ? await askGemini(geminiKey, image as string, prompt)
+    : await askOpenAI(openaiKey as string, image as string, prompt);
 
   if (!result) {
     return NextResponse.json({ error: "Unsupported image format." }, { status: 400 });
@@ -173,5 +214,8 @@ export async function POST(request: Request) {
     );
   }
 
-  return NextResponse.json({ suggestions: parseSuggestions(result.content) });
+  return NextResponse.json({
+    suggestions: parseSuggestions(result.content),
+    mode: "vision",
+  });
 }

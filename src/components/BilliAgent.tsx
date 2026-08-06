@@ -15,6 +15,7 @@ export default function BilliAgent() {
   const [message, setMessage] = useState<string | null>(null);
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [thinking, setThinking] = useState(false);
+  const [localMode, setLocalMode] = useState(false);
 
   const streamRef = useRef<MediaStream | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -53,7 +54,6 @@ export default function BilliAgent() {
   const requestSuggestions = useCallback(async () => {
     if (busyRef.current) return;
     const image = captureFrame();
-    if (!image) return;
 
     busyRef.current = true;
     setThinking(true);
@@ -65,6 +65,7 @@ export default function BilliAgent() {
       });
       const data = (await response.json()) as {
         suggestions?: string[];
+        mode?: string;
         error?: string;
       };
       if (!response.ok) {
@@ -72,6 +73,7 @@ export default function BilliAgent() {
         return;
       }
       setMessage(null);
+      setLocalMode(data.mode === "local");
       setSuggestions(data.suggestions ?? []);
     } catch {
       setMessage("Network error while asking Billi.");
@@ -158,7 +160,7 @@ export default function BilliAgent() {
           <ul className="mt-3 space-y-2">
             {suggestions.length === 0 && !message && (
               <li className="text-sm text-slate-500">
-                Start screen sharing and Billi will suggest what to do next.
+                Ask Billi for a tip, or share your screen for live suggestions.
               </li>
             )}
             {suggestions.map((suggestion) => (
@@ -172,39 +174,38 @@ export default function BilliAgent() {
           </ul>
 
           <div className="mt-4 flex gap-2">
+            <button
+              type="button"
+              onClick={() => void requestSuggestions()}
+              disabled={thinking}
+              className="flex-1 rounded-lg bg-slate-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
+            >
+              Ask now
+            </button>
             {watching ? (
-              <>
-                <button
-                  type="button"
-                  onClick={() => void requestSuggestions()}
-                  disabled={thinking}
-                  className="flex-1 rounded-lg bg-slate-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
-                >
-                  Ask now
-                </button>
-                <button
-                  type="button"
-                  onClick={stopWatching}
-                  className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-                >
-                  Stop
-                </button>
-              </>
+              <button
+                type="button"
+                onClick={stopWatching}
+                className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              >
+                Stop
+              </button>
             ) : (
               <button
                 type="button"
                 onClick={() => void startWatching()}
                 disabled={status === "starting"}
-                className="flex-1 rounded-lg bg-slate-900 px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
+                className="rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
               >
-                {status === "starting" ? "Waiting…" : "Share screen with Billi"}
+                {status === "starting" ? "Waiting…" : "Share screen"}
               </button>
             )}
           </div>
 
           <p className="mt-3 text-[11px] leading-snug text-slate-400">
-            Screenshots are sent to the vision API only while sharing is on, and
-            are never stored.
+            {localMode
+              ? "No vision API key configured — showing local page tips."
+              : "Screenshots are sent to the vision API only while sharing is on, and are never stored."}
           </p>
         </div>
       )}
