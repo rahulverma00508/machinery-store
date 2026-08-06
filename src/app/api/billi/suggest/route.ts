@@ -38,7 +38,7 @@ function parseSuggestions(content: string): string[] {
   return cleaned
     .split("\n")
     .map((line) => line.replace(/^[-*\d.\s]+/, "").trim())
-    .filter(Boolean)
+    .filter((line) => line.length > 12 && !/^[{}[\]"]/.test(line))
     .slice(0, 3);
 }
 
@@ -79,7 +79,8 @@ async function askGemini(
         ],
         generationConfig: {
           responseMimeType: "application/json",
-          maxOutputTokens: 300,
+          maxOutputTokens: 1024,
+          thinkingConfig: { thinkingBudget: 128 },
         },
       }),
     },
@@ -166,14 +167,15 @@ const LOCAL_TIPS: { match: RegExp; tips: string[] }[] = [
   },
 ];
 
-function localSuggestions(page: string): string[] {
+function localSuggestions(page: string, keyConfigured: boolean): string[] {
   const entry = LOCAL_TIPS.find((tip) => tip.match.test(page));
-  return entry
-    ? entry.tips
-    : [
-        "Browse the catalog to see what is in stock right now.",
-        "Add a vision API key to let Billi read your screen.",
-      ];
+  if (entry) return entry.tips;
+  return [
+    "Browse the catalog to see what is in stock right now.",
+    keyConfigured
+      ? "Share your screen and Billi will read what you are doing."
+      : "Add a vision API key to let Billi read your screen.",
+  ];
 }
 
 export async function POST(request: Request) {
@@ -190,11 +192,13 @@ export async function POST(request: Request) {
   const { image, pagePath } = body;
   const page = typeof pagePath === "string" ? pagePath : "unknown";
 
+  const keyConfigured = Boolean(geminiKey || openaiKey);
   const hasImage = typeof image === "string" && image.startsWith("data:image/");
-  if ((!geminiKey && !openaiKey) || !hasImage) {
+  if (!keyConfigured || !hasImage) {
     return NextResponse.json({
-      suggestions: localSuggestions(page),
+      suggestions: localSuggestions(page, keyConfigured),
       mode: "local",
+      keyConfigured,
     });
   }
 
@@ -208,14 +212,22 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unsupported image format." }, { status: 400 });
   }
   if ("error" in result) {
-    return NextResponse.json(
-      { error: "Vision request failed.", detail: result.error.slice(0, 500) },
-      { status: 502 },
-    );
+    return NextResponse.json({
+      suggestions: localSuggestions(page, keyConfigured),
+      mode: "local",
+      keyConfigured,
+      notice: "Vision provider unavailable (rate limit or error) — showing local tips.",
+    });
   }
 
-  return NextResponse.json({
-    suggestions: parseSuggestions(result.content),
-    mode: "vision",
-  });
+  const suggestions = parseSuggestions(result.content);
+  if (suggestions.length === 0) {
+    return NextResponse.json({
+      suggestions: localSuggestions(page, keyConfigured),
+      mode: "local",
+      keyConfigured,
+    });
+  }
+
+  return NextResponse.json({ suggestions, mode: "vision", keyConfigured });
 }

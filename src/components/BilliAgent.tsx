@@ -16,16 +16,23 @@ export default function BilliAgent() {
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [thinking, setThinking] = useState(false);
   const [localMode, setLocalMode] = useState(false);
+  const [keyConfigured, setKeyConfigured] = useState(true);
 
   const streamRef = useRef<MediaStream | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const pathRef = useRef(pathname);
   const busyRef = useRef(false);
+  const requestSuggestionsRef = useRef<(() => Promise<void>) | null>(null);
 
   useEffect(() => {
     pathRef.current = pathname;
   }, [pathname]);
+
+  useEffect(() => {
+    if (!open) return;
+    void requestSuggestionsRef.current?.();
+  }, [open, pathname]);
 
   const stopWatching = useCallback(() => {
     streamRef.current?.getTracks().forEach((track) => track.stop());
@@ -66,14 +73,17 @@ export default function BilliAgent() {
       const data = (await response.json()) as {
         suggestions?: string[];
         mode?: string;
+        keyConfigured?: boolean;
+        notice?: string;
         error?: string;
       };
       if (!response.ok) {
         setMessage(data.error ?? "Billi could not reach its brain.");
         return;
       }
-      setMessage(null);
+      setMessage(data.notice ?? null);
       setLocalMode(data.mode === "local");
+      setKeyConfigured(data.keyConfigured !== false);
       setSuggestions(data.suggestions ?? []);
     } catch {
       setMessage("Network error while asking Billi.");
@@ -82,6 +92,10 @@ export default function BilliAgent() {
       setThinking(false);
     }
   }, [captureFrame]);
+
+  useEffect(() => {
+    requestSuggestionsRef.current = requestSuggestions;
+  }, [requestSuggestions]);
 
   const startWatching = useCallback(async () => {
     if (!navigator.mediaDevices?.getDisplayMedia) {
@@ -203,9 +217,11 @@ export default function BilliAgent() {
           </div>
 
           <p className="mt-3 text-[11px] leading-snug text-slate-400">
-            {localMode
+            {!keyConfigured
               ? "No vision API key configured — showing local page tips."
-              : "Screenshots are sent to the vision API only while sharing is on, and are never stored."}
+              : localMode
+                ? "Showing local page tips. Share your screen for AI suggestions."
+                : "Screenshots are sent to the vision API only while sharing is on, and are never stored."}
           </p>
         </div>
       )}
