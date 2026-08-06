@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 export const runtime = "nodejs";
 
-const GEMINI_MODEL = process.env.BILLI_GEMINI_MODEL ?? "gemini-2.0-flash";
+const GEMINI_MODEL = process.env.BILLI_GEMINI_MODEL ?? "gemini-flash-latest";
 const OPENAI_MODEL = process.env.BILLI_OPENAI_MODEL ?? "gpt-4o-mini";
 
 const SYSTEM_PROMPT = `You are Billi, a friendly cat assistant embedded in the IronLine Machinery
