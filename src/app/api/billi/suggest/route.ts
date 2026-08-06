@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 
 export const runtime = "nodejs";
 
-const MODEL = process.env.BILLI_MODEL ?? "gpt-4o-mini";
+const GEMINI_MODEL = process.env.BILLI_GEMINI_MODEL ?? "gemini-2.0-flash";
+const OPENAI_MODEL = process.env.BILLI_OPENAI_MODEL ?? "gpt-4o-mini";
 
 const SYSTEM_PROMPT = `You are Billi, a friendly cat assistant embedded in the IronLine Machinery
 storefront (a Next.js shop selling excavators, loaders, cranes, CNC machines, generators and
@@ -21,8 +22,9 @@ type SuggestBody = {
 };
 
 function parseSuggestions(content: string): string[] {
+  const cleaned = content.replace(/^```(?:json)?/i, "").replace(/```$/, "");
   try {
-    const parsed = JSON.parse(content) as { suggestions?: unknown };
+    const parsed = JSON.parse(cleaned) as { suggestions?: unknown };
     if (Array.isArray(parsed.suggestions)) {
       return parsed.suggestions
         .filter((s): s is string => typeof s === "string")
@@ -33,18 +35,108 @@ function parseSuggestions(content: string): string[] {
   } catch {
     // fall through to plain-text handling
   }
-  return content
+  return cleaned
     .split("\n")
     .map((line) => line.replace(/^[-*\d.\s]+/, "").trim())
     .filter(Boolean)
     .slice(0, 3);
 }
 
+function splitDataUrl(image: string): { mimeType: string; data: string } | null {
+  const match = /^data:(image\/[a-z+]+);base64,(.+)$/i.exec(image);
+  if (!match) return null;
+  return { mimeType: match[1], data: match[2] };
+}
+
+type VisionResult = { content: string } | { error: string };
+
+async function askGemini(
+  apiKey: string,
+  image: string,
+  prompt: string,
+): Promise<VisionResult | null> {
+  const parts = splitDataUrl(image);
+  if (!parts) return null;
+
+  const response = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": apiKey,
+      },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
+        contents: [
+          {
+            role: "user",
+            parts: [
+              { text: prompt },
+              { inlineData: { mimeType: parts.mimeType, data: parts.data } },
+            ],
+          },
+        ],
+        generationConfig: {
+          responseMimeType: "application/json",
+          maxOutputTokens: 300,
+        },
+      }),
+    },
+  );
+
+  if (!response.ok) {
+    return { error: await response.text() };
+  }
+  const data = (await response.json()) as {
+    candidates?: { content?: { parts?: { text?: string }[] } }[];
+  };
+  return { content: data.candidates?.[0]?.content?.parts?.[0]?.text ?? "" };
+}
+
+async function askOpenAI(
+  apiKey: string,
+  image: string,
+  prompt: string,
+): Promise<VisionResult> {
+  const response = await fetch("https://api.openai.com/v1/chat/completions", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify({
+      model: OPENAI_MODEL,
+      max_tokens: 300,
+      response_format: { type: "json_object" },
+      messages: [
+        { role: "system", content: SYSTEM_PROMPT },
+        {
+          role: "user",
+          content: [
+            { type: "text", text: prompt },
+            { type: "image_url", image_url: { url: image, detail: "low" } },
+          ],
+        },
+      ],
+    }),
+  });
+
+  if (!response.ok) {
+    return { error: await response.text() };
+  }
+  const data = (await response.json()) as {
+    choices?: { message?: { content?: string } }[];
+  };
+  return { content: data.choices?.[0]?.message?.content ?? "" };
+}
+
 export async function POST(request: Request) {
-  const apiKey = process.env.OPENAI_API_KEY;
-  if (!apiKey) {
+  const geminiKey = process.env.GEMINI_API_KEY;
+  const openaiKey = process.env.OPENAI_API_KEY;
+  if (!geminiKey && !openaiKey) {
     return NextResponse.json(
-      { error: "OPENAI_API_KEY is not configured on the server." },
+      { error: "Set GEMINI_API_KEY (free tier) or OPENAI_API_KEY on the server." },
       { status: 503 },
     );
   }
@@ -65,45 +157,21 @@ export async function POST(request: Request) {
   }
 
   const page = typeof pagePath === "string" ? pagePath : "unknown";
+  const prompt = `The user is on the route "${page}". What should they do next?`;
 
-  const response = await fetch("https://api.openai.com/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
-      model: MODEL,
-      max_tokens: 300,
-      response_format: { type: "json_object" },
-      messages: [
-        { role: "system", content: SYSTEM_PROMPT },
-        {
-          role: "user",
-          content: [
-            {
-              type: "text",
-              text: `The user is on the route "${page}". What should they do next?`,
-            },
-            { type: "image_url", image_url: { url: image, detail: "low" } },
-          ],
-        },
-      ],
-    }),
-  });
+  const result = geminiKey
+    ? await askGemini(geminiKey, image, prompt)
+    : await askOpenAI(openaiKey as string, image, prompt);
 
-  if (!response.ok) {
-    const detail = await response.text();
+  if (!result) {
+    return NextResponse.json({ error: "Unsupported image format." }, { status: 400 });
+  }
+  if ("error" in result) {
     return NextResponse.json(
-      { error: "Vision request failed.", detail: detail.slice(0, 500) },
+      { error: "Vision request failed.", detail: result.error.slice(0, 500) },
       { status: 502 },
     );
   }
 
-  const data = (await response.json()) as {
-    choices?: { message?: { content?: string } }[];
-  };
-  const content = data.choices?.[0]?.message?.content ?? "";
-
-  return NextResponse.json({ suggestions: parseSuggestions(content) });
+  return NextResponse.json({ suggestions: parseSuggestions(result.content) });
 }

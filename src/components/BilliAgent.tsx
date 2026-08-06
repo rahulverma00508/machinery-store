@@ -203,7 +203,7 @@ export default function BilliAgent() {
           </div>
 
           <p className="mt-3 text-[11px] leading-snug text-slate-400">
-            Screenshots are sent to the OpenAI API only while sharing is on, and
+            Screenshots are sent to the vision API only while sharing is on, and
             are never stored.
           </p>
         </div>
